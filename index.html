@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Birbolo — Joy Spin & Stickers</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg: #090d16;
+      --card: rgba(20, 27, 42, 0.86);
+      --card-2: rgba(34, 45, 68, 0.9);
+      --accent: #38bdf8;
+      --pink: #f472b6;
+      --green: #34d399;
+      --gold: #fbbf24;
+      --purple: #a78bfa;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    body {
+      margin: 0;
+      padding: 14px;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    .bg-blobs {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      overflow: hidden;
+      background: radial-gradient(circle at 20% 15%, #172554 0%, #090d16 55%, #1f1035 100%);
+    }
+
+    .blob {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(55px);
+      opacity: 0.45;
+      animation: floatBlob 9s ease-in-out infinite alternate;
+    }
+
+    .blob.b1 {
+      width: 230px;
+      height: 230px;
+      background: #38bdf8;
+      top: -40px;
+      left: -50px;
+    }
+
+    .blob.b2 {
+      width: 250px;
+      height: 250px;
+      background: #f472b6;
+      bottom: -60px;
+      right: -50px;
+      animation-delay: 2s;
+    }
+
+    .blob.b3 {
+      width: 190px;
+      height: 190px;
+      background: #fbbf24;
+      top: 42%;
+      left: 55%;
+      animation-delay: 4s;
+    }
+
+    @keyframes floatBlob {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(24px, -28px) scale(1.15); }
+    }
+
+    .app {
+      max-width: 480px;
+      margin: 0 auto;
+    }
+
+    .header-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 800;
+      font-size: 18px;
+      letter-spacing: 0.3px;
+    }
+
+    .pill-group {
+      display: flex;
+      gap: 5px;
+      align-items: center;
+    }
+
+    .chip-btn {
+      border: 1px solid rgba(255,255,255,0.14);
+      background: var(--card);
+      color: var(--text);
+      padding: 6px 9px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .chip-btn.active {
+      background: linear-gradient(135deg, var(--accent), var(--purple));
+      border-color: transparent;
+      color: #fff;
+    }
+
+    .top-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .stat {
+      background: var(--card);
+      backdrop-filter: blur(10px);
+      border-radius: 14px;
+      padding: 10px;
+      text-align: center;
+      border: 1px solid rgba(255,255,255,0.09);
+    }
+
+    .stat-label { font-size: 11px; color: var(--muted); }
+    .stat-val { font-size: 16px; font-weight: 800; margin-top: 2px; }
+
+    .card {
+      background: var(--card);
+      backdrop-filter: blur(12px);
+      border-radius: 18px;
+      padding: 15px;
+      margin-bottom: 12px;
+      border: 1px solid rgba(255,255,255,0.09);
+      box-shadow: 0 10px 28px rgba(0,0,0,0.25);
+    }
+
+    .row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .wheel-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 10px 0 4px;
+    }
+
+    .pointer {
+      font-size: 20px;
+      line-height: 1;
+      margin-bottom: -6px;
+      z-index: 2;
+      filter: drop-shadow(0 2px 4px rgba(0,0,0,0.5));
+    }
+
+    .wheel {
+      width: 126px;
+      height: 126px;
+      border-radius: 50%;
+      background: conic-gradient(
+        #38bdf8 0deg 90deg,
+        #34d399 90deg 180deg,
+        #fbbf24 180deg 270deg,
+        #f472b6 270deg 360deg
+      );
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 4px solid rgba(255,255,255,0.28);
+      box-shadow: 0 0 24px rgba(56, 189, 248, 0.3);
+      transition: transform 0.95s cubic-bezier(0.2, 0.9, 0.25, 1);
+      margin-bottom: 12px;
+    }
+
+    .wheel-inner {
+      width: 62px;
+      height: 62px;
+      border-radius: 50%;
+      background: #0f172a;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      font-weight: 800;
+      border: 2px solid rgba(255,255,255,0.16);
+    }
+
+    .result-box {
+      width: 100%;
+      background: var(--card-2);
+      border-radius: 14px;
+      padding: 11px 12px;
+      margin-bottom: 10px;
+      text-align: center;
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+
+    .result-main {
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .result-en {
+      font-size: 12px;
+      color: #fde68a;
+      margin-top: 4px;
+      font-style: italic;
+    }
+
+    .btn {
+      width: 100%;
+      border: none;
+      border-radius: 13px;
+      padding: 13px;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+      color: #090d16;
+      background: linear-gradient(135deg, var(--gold), #fb7185);
+      transition: transform 0.12s ease;
+    }
+
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .btn-sec {
+      color: #fff;
+      background: linear-gradient(135deg, #8b5cf6, #ec4899);
+      font-size: 13px;
+      padding: 11px;
+    }
+
+    .btn-task {
+      color: #06281e;
+      background: linear-gradient(135deg, #34d399, #38bdf8);
+      font-size: 13px;
+      padding: 11px;
+    }
+
+    .btn-small {
+      width: auto;
+      padding: 7px 11px;
+      font-size: 12px;
+      border-radius: 10px;
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid rgba(255,255,255,0.12);
+    }
+
+    .stickers {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .sticker {
+      background: var(--card-2);
+      border-radius: 13px;
+      padding: 10px 6px;
+      text-align: center;
+      font-size: 12px;
+      opacity: 0.5;
+      border: 1px dashed rgba(255,255,255,0.16);
+    }
+
+    .sticker.owned {
+      opacity: 1;
+      border: 1px solid var(--gold);
+      background: rgba(251, 191, 36, 0.14);
+      box-shadow: 0 0 14px rgba(251, 191, 36, 0.18);
+    }
+
+    .sticker-icon { font-size: 22px; display: block; margin-bottom: 4px; }
+
+    .season-banner {
+      margin-top: 10px;
+      padding: 11px 12px;
+      border-radius: 13px;
+      background: rgba(52, 211, 153, 0.16);
+      border: 1px solid var(--green);
+      font-size: 13px;
+      display: none;
+    }
+
+    .muted { color: var(--muted); font-size: 12px; }
+
+    .cheer-pop {
+      animation: popScale 0.45s ease;
+    }
+
+    @keyframes popScale {
+      0% { transform: scale(0.94); }
+      60% { transform: scale(1.04); }
+      100% { transform: scale(1); }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-blobs">
+    <div class="blob b1"></div>
+    <div class="blob b2"></div>
+    <div class="blob b3"></div>
+  </div>
+
+  <div class="app">
+    <div class="header-bar">
+      <div class="brand">✨ BIRBOLO</div>
+      <div class="pill-group">
+        <button class="chip-btn active" id="lang-en" onclick="setLang('en')">EN</button>
+        <button class="chip-btn" id="lang-uz" onclick="setLang('uz')">UZ</button>
+        <button class="chip-btn" id="lang-ru" onclick="setLang('ru')">RU</button>
+        <button class="chip-btn" id="soundBtn" onclick="toggleSound()">🔊</button>
+        <button class="chip-btn" id="voiceBtn" onclick="toggleVoice()">🗣️</button>
+      </div>
+    </div>
+
+    <div class="top-bar">
+      <div class="stat">
+        <div class="stat-label" id="lblCoins">🪙 Coins</div>
+        <div class="stat-val" id="coins">0</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label" id="lblEnergy">⚡ Energy</div>
+        <div class="stat-val" id="energy">0/10</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label" id="lblVip">👑 Tier</div>
+        <div class="stat-val" id="vip">VIP 1</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row">
+        <strong id="wheelTitle">🎡 Birbolo Happy Wheel</strong>
+        <span class="muted" id="regenInfo">1 ⚡ = 30s</span>
+      </div>
+
+      <div class="wheel-wrap">
+        <div class="pointer">▼</div>
+        <div class="wheel" id="wheel">
+          <div class="wheel-inner">🎉</div>
+        </div>
+
+        <div class="result-box cheer-pop" id="resultBox">
+          <div class="result-main" id="resultMain">Let's spin for fun & stickers!</div>
+          <div class="result-en" id="resultEn">"Yay! Every spin brings good vibes!"</div>
+        </div>
+
+        <button class="btn" id="spinBtn" onclick="doSpin()">Spin Now (1 ⚡)</button>
+
+        <div class="grid-2">
+          <button class="btn btn-sec" id="boxBtn" onclick="openBox()">📦 Box (500)</button>
+          <button class="btn btn-task" id="taskBtn" onclick="claimTask()">🎁 Bonus (+250)</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row">
+        <strong id="albumTitle">🧩 Stickers (Season 1)</strong>
+        <span class="muted" id="stickerCount">0 / 6</span>
+      </div>
+      <div class="stickers" id="stickersGrid"></div>
+      <div class="season-banner" id="seasonBanner"></div>
+      <div class="row" style="margin-top: 12px;">
+        <span class="muted" id="resetLabel">Reset demo:</span>
+        <button class="btn-small" id="resetBtn" onclick="resetGame()">Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    if (window.Telegram && window.Telegram.WebApp) {
+      window.Telegram.WebApp.ready();
+      window.Telegram.WebApp.expand();
+    }
+
+    const UI = {
+      en: {
+        coins: "🪙 Coins",
+        energy: "⚡ Energy",
+        vip: "👑 Tier",
+        wheelTitle: "🎡 Birbolo Happy Wheel",
+        spinBtn: "Spin Now (1 ⚡)",
+        boxBtn: "📦 Box (500)",
+        taskBtn: "🎁 Bonus (+250)",
+        albumTitle: "🧩 Stickers (Season 1)",
+        resetLabel: "Reset demo:",
+        resetBtn: "Reset",
+        fullEnergy: "Energy full ✨",
+        spinning: "Spinning with joy...",
+        startMain: "Spin the wheel or open a box!",
+        startEn: "Yay! Let's collect stickers and smile!",
+        seasonDone: "🏆 Season 1 complete! Special <b>Birbolo</b> collector badge unlocked!",
+        coinMsg: (n) => `🪙 Awesome! +${n} Coins!`,
+        coinEn: (n) => `Woohoo! You got ${n} happy coins!`,
+        energyMsg: (n) => `⚡ Yay! +${n} Energy back!`,
+        energyEn: (n) => `Awesome! Plus ${n} energy for more fun!`,
+        stickerMsg: (icon, name) => `🎉 New sticker: ${icon} ${name} (+200)!`,
+        stickerEn: (name) => `Hooray! New ${name} sticker unlocked!`,
+        dupMsg: "💎 All stickers collected! +650 bonus coins!",
+        dupEn: "Super star! Extra 650 coins for you!",
+        boxCoinMsg: (n) => `📦 Box popped! +${n} Coins!`,
+        boxCoinEn: (n) => `Surprise! ${n} coins inside!`,
+        taskMsg: "🎁 Bonus claimed! +250 Coins & +2 Energy!",
+        taskEn: "Great job! Keep the joy going!"
+      },
+      uz: {
+        coins: "🪙 Coin",
+        energy: "⚡ Energiya",
+        vip: "👑 Daraja",
+        wheelTitle: "🎡 Birbolo Quvnoq Ruletkasi",
+        spinBtn: "Aylantirish (1 ⚡)",
+        boxBtn: "📦 Quti (500)",
+        taskBtn: "🎁 Bonus (+250)",
+        albumTitle: "🧩 Nakleykalar (1-Mavsum)",
+        resetLabel: "Qayta boshlash:",
+        resetBtn: "Tozalash",
+        fullEnergy: "Energiya to‘la ✨",
+        spinning: "Quvonch bilan aylanmoqda...",
+        startMain: "Ruletkani aylantiring yoki quti oching!",
+        startEn: "Yay! Let's collect stickers and smile!",
+        seasonDone: "🏆 1-mavsum nakleykalari to‘liq! Maxsus <b>Birbolo</b> nishoni ochildi!",
+        coinMsg: (n) => `🪙 Zo‘r! +${n} Coin tushdi!`,
+        coinEn: (n) => `Woohoo! You got ${n} happy coins!`,
+        energyMsg: (n) => `⚡ Barakalla! +${n} Energiya qaytdi!`,
+        energyEn: (n) => `Awesome! Plus ${n} energy for more fun!`,
+        stickerMsg: (icon, name) => `🎉 Yangi nakleyka: ${icon} ${name} (+200)!`,
+        stickerEn: (name) => `Hooray! New ${name} sticker unlocked!`,
+        dupMsg: "💎 Hamma nakleyka bor! +650 Coin bonus!",
+        dupEn: "Super star! Extra 650 coins for you!",
+        boxCoinMsg: (n) => `📦 Quti ochildi! +${n} Coin!`,
+        boxCoinEn: (n) => `Surprise! ${n} coins inside!`,
+        taskMsg: "🎁 Bonus olindi! +250 Coin va +2 Energiya!",
+        taskEn: "Great job! Keep the joy going!"
+      },
+      ru: {
+        coins: "🪙 Монеты",
+        energy: "⚡ Энергия",
+        vip: "👑 Уровень",
+        wheelTitle: "🎡 Весёлая Рулетка Birbolo",
+        spinBtn: "Крутить (1 ⚡)",
+        boxBtn: "📦 Коробка (500)",
+        taskBtn: "🎁 Бонус (+250)",
+        albumTitle: "🧩 Стикеры (Сезон 1)",
+        resetLabel: "Сброс демо:",
+        resetBtn: "Сбросить",
+        fullEnergy: "Энергия полная ✨",
+        spinning: "Весело крутится...",
+        startMain: "Крутите рулетку или откройте коробку!",
+        startEn: "Yay! Let's collect stickers and smile!",
+        seasonDone: "🏆 Сезон 1 собран! Открыт значок коллекционера <b>Birbolo</b>!",
+        coinMsg: (n) => `🪙 Ура! +${n} монет!`,
+        coinEn: (n) => `Woohoo! You got ${n} happy coins!`,
+        energyMsg: (n) => `⚡ Супер! +${n} энергии!`,
+        energyEn: (n) => `Awesome! Plus ${n} energy for more fun!`,
+        stickerMsg: (icon, name) => `🎉 Новый стикер: ${icon} ${name} (+200)!`,
+        stickerEn: (name) => `Hooray! New ${name} sticker unlocked!`,
+        dupMsg: "💎 Все стикеры собраны! +650 монет!",
+        dupEn: "Super star! Extra 650 coins for you!",
+        boxCoinMsg: (n) => `📦 В коробке +${n} монет!`,
+        boxCoinEn: (n) => `Surprise! ${n} coins inside!`,
+        taskMsg: "🎁 Бонус получен! +250 монет и +2 энергии!",
+        taskEn: "Great job! Keep the joy going!"
+      }
+    };
+
+    const STICKERS = [
+      { id: "s1", icon: "🐧", name: { en: "Birbolo Bird", uz: "Birbolo Qush", ru: "Птичка Бирболо" } },
+      { id: "s2", icon: "🔑", name: { en: "Happy Key", uz: "Omad Kaliti", ru: "Ключ Удачи" } },
+      { id: "s3", icon: "🎁", name: { en: "Gift Box", uz: "Sovg‘a Quti", ru: "Коробка Счастья" } },
+      { id: "s4", icon: "⚡", name: { en: "Spark", uz: "Uchqun", ru: "Искра" } },
+      { id: "s5", icon: "🌟", name: { en: "Star Gem", uz: "Yulduz Tosh", ru: "Звёздный Кристалл" } },
+      { id: "s6", icon: "👑", name: { en: "Joy Crown", uz: "Quvonch Toji", ru: "Корона Радости" } }
+    ];
+
+    const STORAGE_KEY = "birbolo_joy_v3_state";
+    const REGEN_SECONDS = 30;
+
+    function defaultState() {
+      return {
+        lang: "en",
+        sound: true,
+        voice: true,
+        coins: 5000,
+        energy: 10,
+        maxEnergy: 10,
+        stickers: [],
+        mainMsg: UI.en.startMain,
+        enQuote: UI.en.startEn,
+        angle: 0,
+        lastTick: Date.now()
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return defaultState();
+        return { ...defaultState(), ...JSON.parse(raw) };
+      } catch (e) {
+        return defaultState();
+      }
+    }
+
+    let state = loadState();
+    let busy = false;
+    let audioCtx = null;
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function playChime(type) {
+      if (!state.sound) return;
+      try {
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (Ctx) audioCtx = new Ctx();
+        }
+        if (!audioCtx) return;
+        if (audioCtx.state === "suspended") audioCtx.resume();
+
+        const notes = type === "win"
+          ? [523.25, 659.25, 783.99, 1046.5]
+          : [440, 554.37, 659.25];
+
+        notes.forEach((freq, idx) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = "triangle";
+          osc.frequency.value = freq;
+          const t0 = audioCtx.currentTime + idx * 0.08;
+          gain.gain.setValueAtTime(0.001, t0);
+          gain.gain.exponentialRampToValueAtTime(0.09, t0 + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.22);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(t0);
+          osc.stop(t0 + 0.24);
+        });
+      } catch (e) {}
+    }
+
+    function speakEnglish(text) {
+      if (!state.voice || !("speechSynthesis" in window)) return;
+      try {
+        window.speechSynthesis.cancel();
+        const clean = text.replace(/^"+|"+$/g, "");
+        const utter = new SpeechSynthesisUtterance(clean);
+        utter.lang = "en-US";
+        utter.pitch = 1.25;
+        utter.rate = 1.05;
+        window.speechSynthesis.speak(utter);
+      } catch (e) {}
+    }
+
+    function setLang(l) {
+      state.lang = l;
+      if (state.mainMsg === UI.en.startMain || state.mainMsg === UI.uz.startMain || state.mainMsg === UI.ru.startMain) {
+        state.mainMsg = UI[l].startMain;
+      }
+      saveState();
+      render();
+    }
+
+    function toggleSound() {
+      state.sound = !state.sound;
+      if (state.sound) playChime("click");
+      saveState();
+      render();
+    }
+
+    function toggleVoice() {
+      state.voice = !state.voice;
+      if (state.voice) speakEnglish("Yay! English voice is on!");
+      saveState();
+      render();
+    }
+
+    function applyOfflineRegen() {
+      const now = Date.now();
+      if (state.energy >= state.maxEnergy) {
+        state.lastTick = now;
+        return 0;
+      }
+      const elapsed = Math.floor((now - state.lastTick) / 1000);
+      const gained = Math.floor(elapsed / REGEN_SECONDS);
+      if (gained > 0) {
+        state.energy = Math.min(state.maxEnergy, state.energy + gained);
+        state.lastTick += gained * REGEN_SECONDS * 1000;
+        saveState();
+      }
+      const left = REGEN_SECONDS - (Math.floor((now - state.lastTick) / 1000) % REGEN_SECONDS);
+      return state.energy >= state.maxEnergy ? 0 : left;
+    }
+
+    function calcVip() {
+      const score = Math.floor(state.coins / 1200) + state.stickers.length * 2;
+      return Math.min(10, Math.max(1, 1 + Math.floor(score / 2)));
+    }
+
+    function grantStickerOrCoin(t) {
+      const missing = STICKERS.filter(s => !state.stickers.includes(s.id));
+      if (missing.length > 0) {
+        const picked = missing[Math.floor(Math.random() * missing.length)];
+        state.stickers.push(picked.id);
+        state.coins += 200;
+        const sName = picked.name[state.lang] || picked.name.en;
+        return {
+          main: t.stickerMsg(picked.icon, sName),
+          en: `"${t.stickerEn(picked.name.en)}"`
+        };
+      }
+      state.coins += 650;
+      return {
+        main: t.dupMsg,
+        en: `"${t.dupEn}"`
+      };
+    }
+
+    function render() {
+      const t = UI[state.lang];
+      const secLeft = applyOfflineRegen();
+
+      ["en", "uz", "ru"].forEach(code => {
+        document.getElementById("lang-" + code).classList.toggle("active", state.lang === code);
+      });
+      document.getElementById("soundBtn").textContent = state.sound ? "🔊" : "🔇";
+      document.getElementById("voiceBtn").textContent = state.voice ? "🗣️" : "🤐";
+
+      document.getElementById("lblCoins").textContent = t.coins;
+      document.getElementById("lblEnergy").textContent = t.energy;
+      document.getElementById("lblVip").textContent = t.vip;
+      document.getElementById("wheelTitle").textContent = t.wheelTitle;
+      document.getElementById("spinBtn").textContent = t.spinBtn;
+      document.getElementById("boxBtn").textContent = t.boxBtn;
+      document.getElementById("taskBtn").textContent = t.taskBtn;
+      document.getElementById("albumTitle").textContent = t.albumTitle;
+      document.getElementById("resetLabel").textContent = t.resetLabel;
+      document.getElementById("resetBtn").textContent = t.resetBtn;
+
+      document.getElementById("coins").textContent = state.coins.toLocaleString();
+      document.getElementById("energy").textContent = `${state.energy}/${state.maxEnergy}`;
+      document.getElementById("vip").textContent = `VIP ${calcVip()}`;
+      document.getElementById("regenInfo").textContent =
+        state.energy >= state.maxEnergy ? t.fullEnergy : `+1 ⚡ (${secLeft}s)`;
+
+      document.getElementById("wheel").style.transform = `rotate(${state.angle}deg)`;
+      document.getElementById("resultMain").textContent = state.mainMsg;
+      document.getElementById("resultEn").textContent = state.enQuote;
+
+      document.getElementById("spinBtn").disabled = busy || state.energy <= 0;
+      document.getElementById("boxBtn").disabled = busy || state.coins < 500;
+
+      const grid = document.getElementById("stickersGrid");
+      grid.innerHTML = "";
+      STICKERS.forEach(st => {
+        const owned = state.stickers.includes(st.id);
+        const div = document.createElement("div");
+        div.className = "sticker" + (owned ? " owned" : "");
+        const label = owned ? (st.name[state.lang] || st.name.en) : "???";
+        div.innerHTML = `<span class="sticker-icon">${owned ? st.icon : "🎁"}</span><div>${label}</div>`;
+        grid.appendChild(div);
+      });
+
+      document.getElementById("stickerCount").textContent = `${state.stickers.length} / ${STICKERS.length}`;
+      const banner = document.getElementById("seasonBanner");
+      banner.innerHTML = t.seasonDone;
+      banner.style.display = state.stickers.length === STICKERS.length ? "block" : "none";
+    }
+
+    function pulseResult() {
+      const box = document.getElementById("resultBox");
+      box.classList.remove("cheer-pop");
+      void box.offsetWidth;
+      box.classList.add("cheer-pop");
+    }
+
+    function doSpin() {
+      if (busy || state.energy <= 0) return;
+      const t = UI[state.lang];
+      busy = true;
+      state.energy -= 1;
+      state.lastTick = Date.now();
+      state.angle += 360 * 4 + Math.floor(Math.random() * 360);
+
+      const r = Math.random();
+      let outcome;
+      if (r < 0.4) {
+        const n = [250, 500, 800][Math.floor(Math.random() * 3)];
+        state.coins += n;
+        outcome = { main: t.coinMsg(n), en: `"${t.coinEn(n)}"` };
+      } else if (r < 0.6) {
+        const e = 3;
+        state.energy = Math.min(state.maxEnergy, state.energy + e);
+        outcome = { main: t.energyMsg(e), en: `"${t.energyEn(e)}"` };
+      } else {
+        outcome = grantStickerOrCoin(t);
+      }
+
+      state.mainMsg = t.spinning;
+      playChime("click");
+      render();
+
+      setTimeout(() => {
+        state.mainMsg = outcome.main;
+        state.enQuote = outcome.en;
+        busy = false;
+        saveState();
+        playChime("win");
+        speakEnglish(outcome.en);
+        render();
+        pulseResult();
+      }, 970);
+    }
+
+    function openBox() {
+      if (busy || state.coins < 500) return;
+      const t = UI[state.lang];
+      state.coins -= 500;
+
+      let outcome;
+      if (Math.random() < 0.58) {
+        outcome = grantStickerOrCoin(t);
+      } else {
+        const n = [350, 900, 1300][Math.floor(Math.random() * 3)];
+        state.coins += n;
+        outcome = { main: t.boxCoinMsg(n), en: `"${t.boxCoinEn(n)}"` };
+      }
+
+      state.mainMsg = outcome.main;
+      state.enQuote = outcome.en;
+      saveState();
+      playChime("win");
+      speakEnglish(outcome.en);
+      render();
+      pulseResult();
+    }
+
+    function claimTask() {
+      if (busy) return;
+      const t = UI[state.lang];
+      state.coins += 250;
+      state.energy = Math.min(state.maxEnergy, state.energy + 2);
+      state.mainMsg = t.taskMsg;
+      state.enQuote = `"${t.taskEn}"`;
+      saveState();
+      playChime("win");
+      speakEnglish(state.enQuote);
+      render();
+      pulseResult();
+    }
+
+    function resetGame() {
+      if (busy) return;
+      const currentLang = state.lang;
+      const currentSound = state.sound;
+      const currentVoice = state.voice;
+      state = defaultState();
+      state.lang = currentLang;
+      state.sound = currentSound;
+      state.voice = currentVoice;
+      state.mainMsg = UI[currentLang].startMain;
+      saveState();
+      render();
+    }
+
+    setInterval(render, 1000);
+    render();
+  </script>
+</body>
+</html>
